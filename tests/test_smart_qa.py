@@ -17,7 +17,8 @@ from test_audio_pipeline import _answers, _qa_render, _render, _replica, _speake
 from test_projects_api import _client as _projects_client
 from test_projects_api import _create_project, _wait_job
 
-from backend import audio_pipeline, config, main, qa_screening
+from backend import audio_pipeline, config, qa_screening
+from backend.api import projects, schemas
 from backend.audio_pipeline import QaSettings, RenderSettings
 from backend.engines.base import SAMPLE_RATE
 
@@ -256,16 +257,16 @@ def test_smart_qa_metadata_is_saved_with_take(stub, fake_store, monkeypatch):
 
 def test_project_render_keeps_saved_qa_mode_when_field_omitted():
     """Рендер без тела запроса не должен сбрасывать режим, выбранный в прошлый раз."""
-    smart, remembered = main._resolved_render_settings(
-        {"render_settings": {"qa": config.QA_MODE_SMART}}, main.ProjectRenderRequest()
+    smart, remembered = projects._resolved_render_settings(
+        {"render_settings": {"qa": config.QA_MODE_SMART}}, schemas.ProjectRenderRequest()
     )
     assert smart.qa is not None
     assert smart.qa.mode == config.QA_MODE_SMART
     assert remembered["qa"] == config.QA_MODE_SMART
 
     # Проекты, собранные до появления Smart, хранят булево: true — строгая проверка.
-    legacy, _ = main._resolved_render_settings(
-        {"render_settings": {"qa": True}}, main.ProjectRenderRequest()
+    legacy, _ = projects._resolved_render_settings(
+        {"render_settings": {"qa": True}}, schemas.ProjectRenderRequest()
     )
     assert legacy.qa.mode == config.QA_MODE_STRICT
 

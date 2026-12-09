@@ -18,6 +18,7 @@ import soundfile as sf
 from conftest import analyze_project
 
 from backend import audio_pipeline, config, main, timeline
+from backend.api import deps, projects
 from backend.audio_pipeline import RenderSettings
 from backend.engines.base import SAMPLE_RATE
 from backend.job_queue import JobQueue
@@ -29,7 +30,7 @@ DIALOGUE = "ИВАН: Первая реплика.\nМАРГО: Вторая р�
 async def _client(monkeypatch):
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -140,7 +141,7 @@ def _shifted_timeline(project: dict, delta: float) -> dict:
                 ],
             }
         )
-    settings = main._replica_render_settings(project)
+    settings = projects._replica_render_settings(project)
     timings = timeline.replica_timings(
         replicas,
         settings,

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import config, main
+from backend import app_logging, config
 
 
 def _file_handler() -> RotatingFileHandler:
@@ -40,7 +40,7 @@ def _no_handler_leaks():
     yield
     root.setLevel(level)
     for handler in list(root.handlers):
-        if getattr(handler, main.FILE_HANDLER_MARK, False):
+        if getattr(handler, app_logging.FILE_HANDLER_MARK, False):
             root.removeHandler(handler)
             handler.close()
 
@@ -50,7 +50,7 @@ def test_journal_is_written_to_file_and_rotates(workspace, monkeypatch):
     monkeypatch.setattr(config, "LOG_MAX_BYTES", 512)
     monkeypatch.setattr(config, "LOG_BACKUP_COUNT", 2)
 
-    main._configure_file_logging()
+    app_logging._configure_file_logging()
     handler = _file_handler()
     assert Path(handler.baseFilename) == config.LOG_PATH
     assert (handler.maxBytes, handler.backupCount) == (512, 2)
@@ -66,8 +66,8 @@ def test_journal_is_written_to_file_and_rotates(workspace, monkeypatch):
 
 def test_repeated_setup_keeps_one_handler(workspace):
     """Повторный старт в одном процессе (тесты, перезапуск) не копит обработчики."""
-    main._configure_file_logging()
-    main._configure_file_logging()
+    app_logging._configure_file_logging()
+    app_logging._configure_file_logging()
 
     logging.getLogger("tts.test.repeat").info("одна строка журнала")
     text = config.LOG_PATH.read_text(encoding="utf-8")
@@ -76,8 +76,8 @@ def test_repeated_setup_keeps_one_handler(workspace):
 
 def test_uvicorn_messages_reach_the_journal(workspace):
     """Сообщения uvicorn (старт, отказы, трейсбеки) — в том же файле."""
-    main._configure_file_logging()
-    main._adopt_uvicorn_loggers()
+    app_logging._configure_file_logging()
+    app_logging._adopt_uvicorn_loggers()
 
     logging.getLogger("uvicorn.error").error("проверка журнала uvicorn")
     assert "проверка журнала uvicorn" in config.LOG_PATH.read_text(encoding="utf-8")

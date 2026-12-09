@@ -20,6 +20,7 @@ from test_projects_api import _client, _create_project, _wait_job
 from backend import audio_pipeline, config
 from backend import short_utterance as su
 from backend import short_utterance_boundary as boundary_module
+from backend.api import system
 from backend.audio_pipeline import (
     RenderSettings,
     ShortUtteranceSettings,
@@ -361,9 +362,8 @@ def test_render_request_rejects_unknown_strategy(stub, voices, monkeypatch):
 
 def test_status_exposes_short_policy(monkeypatch):
     """Интерфейс узнаёт из /api/status, что произойдёт в режиме «Авто»."""
-    from backend import main
 
-    payload = asyncio.run(main.status())
+    payload = asyncio.run(system.status())
     policy = payload["short_utterance"]
     # По умолчанию слой включён, но производственная стратегия — DIRECT: замер
     # Замер (см. `docs/dialogue.md`) показал, что контекстный синтез не

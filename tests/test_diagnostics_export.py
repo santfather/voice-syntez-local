@@ -27,6 +27,7 @@ import soundfile as sf
 from conftest import analyze_project, sine
 
 from backend import config, diagnostics, main
+from backend.api import deps
 from backend.audio_pipeline import safe_output_name
 from backend.engines.base import ENGINE_F5, SAMPLE_RATE
 from backend.job_queue import JobQueue
@@ -42,7 +43,7 @@ SHORT_DIALOGUE = "ИВАН: Да.\nМАРГО: Ещё."
 async def _client(monkeypatch):
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

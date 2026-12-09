@@ -16,6 +16,8 @@ import httpx
 import pytest
 
 from backend import config, main, project_export
+from backend.api import deps
+from backend.api import middleware as api_middleware
 
 TAKE_DIR = project_export.TAKE_DIR
 
@@ -84,7 +86,7 @@ async def _through(scope: dict, middleware, messages: list[dict]) -> list[dict]:
 def test_body_limit_rejects_declared_length(monkeypatch):
     """Объявленный `Content-Length` больше предела — 413 без чтения тела."""
     monkeypatch.setattr(config, "MAX_JSON_BODY_BYTES", 10)
-    middleware = main.RequestSizeLimitMiddleware(_ReadBodyApp())
+    middleware = api_middleware.RequestSizeLimitMiddleware(_ReadBodyApp())
     sent = asyncio.run(
         _through(_scope(headers=[(b"content-length", b"1000")]), middleware, [])
     )
@@ -99,7 +101,7 @@ def test_body_limit_counts_streamed_chunks(monkeypatch):
     которому его можно отсечь заранее, в запросе просто нет.
     """
     monkeypatch.setattr(config, "MAX_JSON_BODY_BYTES", 10)
-    middleware = main.RequestSizeLimitMiddleware(_ReadBodyApp())
+    middleware = api_middleware.RequestSizeLimitMiddleware(_ReadBodyApp())
     messages = [
         {"type": "http.request", "body": b"x" * 8, "more_body": True},
         {"type": "http.request", "body": b"x" * 8, "more_body": False},
@@ -111,7 +113,7 @@ def test_body_limit_counts_streamed_chunks(monkeypatch):
 def test_body_limit_allows_request_within_limit(monkeypatch):
     """Счётчик не срабатывает на корректном теле — иначе лимит ломал бы работу."""
     monkeypatch.setattr(config, "MAX_JSON_BODY_BYTES", 1024)
-    middleware = main.RequestSizeLimitMiddleware(_ReadBodyApp())
+    middleware = api_middleware.RequestSizeLimitMiddleware(_ReadBodyApp())
     messages = [{"type": "http.request", "body": b"x" * 16, "more_body": False}]
     sent = asyncio.run(_through(_scope(), middleware, messages))
     assert sent[0]["status"] == 200
@@ -121,9 +123,9 @@ def test_import_path_has_its_own_higher_limit(monkeypatch):
     """У импорта архива предел выше текстового: он переносит файл, а не форму."""
     monkeypatch.setattr(config, "MAX_JSON_BODY_BYTES", 10)
     monkeypatch.setattr(config, "MAX_ARCHIVE_BYTES", 4 * 1024 * 1024)
-    middleware = main.RequestSizeLimitMiddleware(_ReadBodyApp())
+    middleware = api_middleware.RequestSizeLimitMiddleware(_ReadBodyApp())
     scope = _scope(
-        path=main._IMPORT_PATH,
+        path=api_middleware._IMPORT_PATH,
         headers=[(b"content-length", str(1024 * 1024).encode())],
     )
     sent = asyncio.run(_through(scope, middleware, []))
@@ -212,14 +214,14 @@ def test_oversized_archive_rejected_through_api(monkeypatch):
 # --- request-id ----------------------------------------------------------------
 def test_request_id_added_to_response(monkeypatch):
     """Ответ несёт request-id — по нему запрос находят в журнале."""
-    middleware = main.RequestIdMiddleware(_ReplyApp())
+    middleware = api_middleware.RequestIdMiddleware(_ReplyApp())
     sent = asyncio.run(_through(_scope(), middleware, []))
     headers = dict(sent[0]["headers"])
     assert headers[b"x-request-id"]
 
 
 def test_request_id_from_client_is_kept():
-    middleware = main.RequestIdMiddleware(_ReplyApp())
+    middleware = api_middleware.RequestIdMiddleware(_ReplyApp())
     scope = _scope(headers=[(b"x-request-id", b"abc-123")])
     sent = asyncio.run(_through(scope, middleware, []))
     assert dict(sent[0]["headers"])[b"x-request-id"] == b"abc-123"
@@ -227,7 +229,7 @@ def test_request_id_from_client_is_kept():
 
 def test_request_id_with_bad_characters_is_replaced():
     """Строка не по формату не попадает в ответ: перевод строки — это подмена ответа."""
-    middleware = main.RequestIdMiddleware(_ReplyApp())
+    middleware = api_middleware.RequestIdMiddleware(_ReplyApp())
     scope = _scope(headers=[(b"x-request-id", b"bad value!")])
     sent = asyncio.run(_through(scope, middleware, []))
     assert dict(sent[0]["headers"])[b"x-request-id"] != b"bad value!"
@@ -255,7 +257,7 @@ def test_unhandled_exception_is_logged_without_leaking_text(monkeypatch, caplog)
     def boom(*args, **kwargs):
         raise RuntimeError(secret)
 
-    monkeypatch.setattr(main, "parse_dialogue", boom)
+    monkeypatch.setattr(deps, "parse_dialogue", boom)
 
     async def scenario():
         async with _client(raise_app_exceptions=False) as client:
@@ -294,7 +296,7 @@ def test_healthz_reports_failed_engine(monkeypatch):
     class _FailedEngine:
         state = STATE_FAILED
 
-    monkeypatch.setattr(main, "created_engines", lambda: {"f5": _FailedEngine()})
+    monkeypatch.setattr(deps, "created_engines", lambda: {"f5": _FailedEngine()})
 
     async def scenario():
         async with _client() as client:

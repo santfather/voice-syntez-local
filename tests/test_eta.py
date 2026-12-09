@@ -17,6 +17,7 @@ import soundfile as sf
 from conftest import StubEngine, sine
 
 from backend import audio_pipeline, eta, main
+from backend.api import deps
 from backend.audio_pipeline import QaSettings, RenderSettings, SpeakerSettings
 from backend.dialogue_parser import Replica
 from backend.engines.base import ENGINE_F5, ENGINE_XTTS, SAMPLE_RATE, STATE_READY
@@ -485,7 +486,7 @@ def test_job_status_route_carries_eta_text(monkeypatch, fake_store):
     async def scenario():
         queue = JobQueue()
         await queue.start()
-        monkeypatch.setattr(main, "get_queue", lambda: queue)
+        monkeypatch.setattr(deps, "get_queue", lambda: queue)
         transport = httpx.ASGITransport(app=main.app)
         try:
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

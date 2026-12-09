@@ -23,6 +23,7 @@ from conftest import (  # noqa: F401 — sine нужен фикстуре voices
 )
 
 from backend import config, job_queue, main, memory_monitor, resource_guard
+from backend.api import system
 from backend.audio_pipeline import RenderSettings, SpeakerSettings
 from backend.db.store import get_projects_store
 from backend.dialogue_parser import Replica
@@ -194,7 +195,7 @@ def test_full_status_payload_has_memory_state(monkeypatch):
         "memory_state",
         lambda: {"state": memory_monitor.STATE_NORMAL, "reason": "памяти достаточно"},
     )
-    payload = asyncio.run(main.status())
+    payload = asyncio.run(system.status())
     assert payload["memory_state"]["reason"] == "памяти достаточно"
     assert "workers" in payload and "worker_isolation" in payload
 

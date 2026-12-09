@@ -18,6 +18,7 @@ import soundfile as sf
 from conftest import STUB_ENGINE_ID, analyze_project, sine
 
 from backend import audio_pipeline, config, main
+from backend.api import deps
 from backend.db import connection as db_connection
 from backend.db.migrations import _MIGRATION_1, MIGRATIONS
 from backend.engines.base import ENGINE_XTTS, SAMPLE_RATE
@@ -61,7 +62,7 @@ def voices(workspace, voice, monkeypatch):
 async def _client(monkeypatch):
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
