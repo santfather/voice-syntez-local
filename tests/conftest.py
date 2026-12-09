@@ -13,6 +13,7 @@ import pytest
 import soundfile as sf
 
 from backend import audio_pipeline, config, job_queue, memory_guard, model_manager
+from backend.api import deps
 from backend.engines.base import SAMPLE_RATE, STATE_READY, EngineInfo, SynthesisEngine
 from backend.engines.supervisor import get_supervisor
 from backend.voices_store import Voice
@@ -293,9 +294,8 @@ def voices(workspace, monkeypatch):
     # Эндпоинт разрешает голос через `main`, синтез — через `audio_pipeline`:
     # в бою это один и тот же singleton, в тесте подменяем оба, чтобы они не
     # разошлись и подготовка не оказалась «про другой голос».
-    import backend.main as main_module
 
-    monkeypatch.setattr(main_module, "get_store", lambda: store)
+    monkeypatch.setattr(deps, "get_store", lambda: store)
     monkeypatch.setattr(audio_pipeline, "get_store", lambda: store)
     return f5, xtts
 

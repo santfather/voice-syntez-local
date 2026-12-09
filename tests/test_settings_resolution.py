@@ -17,6 +17,7 @@ import pytest
 from conftest import analyze_project
 
 from backend import config, main
+from backend.api import deps
 from backend.audio_pipeline import RenderSettings, SpeakerSettings, render_dialogue
 from backend.dialogue_parser import Replica
 from backend.engines.base import (
@@ -212,7 +213,7 @@ def preset_voice(fake_store):
 async def _client(monkeypatch):
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

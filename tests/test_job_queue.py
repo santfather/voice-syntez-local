@@ -19,6 +19,7 @@ import pytest
 from conftest import StubEngine, analyze_project
 
 from backend import audio_pipeline, config, main
+from backend.api import deps
 from backend.audio_pipeline import (
     QaSettings,
     RenderSettings,
@@ -782,7 +783,7 @@ def test_cancel_does_not_touch_previous_takes_of_project(stub, fake_store, monke
         _use_engine(monkeypatch, engine)
         queue = JobQueue()
         await queue.start()
-        monkeypatch.setattr(main, "get_queue", lambda: queue)
+        monkeypatch.setattr(deps, "get_queue", lambda: queue)
         transport = httpx.ASGITransport(app=main.app)
         try:
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -848,7 +849,7 @@ def test_cancel_route_statuses_and_404(stub, fake_store, monkeypatch):
         gate.pass_through(0)
         queue = JobQueue()
         await queue.start()
-        monkeypatch.setattr(main, "get_queue", lambda: queue)
+        monkeypatch.setattr(deps, "get_queue", lambda: queue)
         transport = httpx.ASGITransport(app=main.app)
         try:
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -936,7 +937,7 @@ def test_render_requests_deliver_background_and_priority(stub, fake_store, monke
             return original(payload, priority=priority)
 
         monkeypatch.setattr(queue, "submit", recording)
-        monkeypatch.setattr(main, "get_queue", lambda: queue)
+        monkeypatch.setattr(deps, "get_queue", lambda: queue)
         transport = httpx.ASGITransport(app=main.app)
         try:
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -983,7 +984,7 @@ def test_old_api_paths_still_work_with_priorities(stub, fake_store, monkeypatch)
     async def scenario():
         queue = JobQueue()
         await queue.start()
-        monkeypatch.setattr(main, "get_queue", lambda: queue)
+        monkeypatch.setattr(deps, "get_queue", lambda: queue)
         transport = httpx.ASGITransport(app=main.app)
         try:
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

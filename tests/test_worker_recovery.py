@@ -19,6 +19,7 @@ import pytest
 from conftest import F5_VOICE, sine  # noqa: F401 — sine нужен фикстуре voices
 
 from backend import config
+from backend.api import system
 from backend.audio_pipeline import RenderSettings, SpeakerSettings
 from backend.db.store import get_projects_store
 from backend.dialogue_parser import Replica
@@ -269,7 +270,6 @@ def test_engine_error_is_not_retried_and_keeps_project_consistent(
 
 def test_status_exposes_worker_and_diagnostics(worker_env, voices):
     """Расширенный health: состояние воркера и последние падения — на одном роуте."""
-    from backend import main
 
     async def scenario():
         queue = JobQueue()
@@ -279,7 +279,7 @@ def test_status_exposes_worker_and_diagnostics(worker_env, voices):
             await _wait_until(lambda: job.status in {JobStatus.DONE, JobStatus.ERROR})
         finally:
             await queue.stop()
-        return await main.worker_diagnostics()
+        return await system.worker_diagnostics()
 
     payload = asyncio.run(scenario())
     assert payload["isolation"] is True

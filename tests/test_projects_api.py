@@ -14,6 +14,7 @@ import httpx
 from conftest import analyze_project
 
 from backend import config, main
+from backend.api import deps
 from backend.job_queue import JobQueue, JobStatus
 
 DIALOGUE = "ИВАН: Первая реплика.\nМАРГО: Вторая реплика."
@@ -23,7 +24,7 @@ DIALOGUE = "ИВАН: Первая реплика.\nМАРГО: Вторая р�
 async def _client(monkeypatch):
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -305,7 +306,7 @@ def test_render_request_carries_warmup_flag(stub, fake_store, monkeypatch):
         async with _client(monkeypatch) as client:
             project = await _prepared_project(client)
             queue = _CaptureQueue()
-            monkeypatch.setattr(main, "get_queue", lambda: queue)
+            monkeypatch.setattr(deps, "get_queue", lambda: queue)
 
             accepted = await client.post(
                 f"/api/projects/{project['id']}/render",
@@ -329,7 +330,7 @@ def test_render_without_warmup_field_uses_saved_or_default(stub, fake_store, mon
             project = await _prepared_project(client)
             fresh = await _prepared_project(client, name="Свежий")
             queue = _CaptureQueue()
-            monkeypatch.setattr(main, "get_queue", lambda: queue)
+            monkeypatch.setattr(deps, "get_queue", lambda: queue)
 
             first = await client.post(
                 f"/api/projects/{project['id']}/render",

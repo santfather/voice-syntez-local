@@ -6,7 +6,8 @@ import time
 
 import httpx
 
-from backend import audio_pipeline, config, engine_lifecycle, main
+from backend import audio_pipeline, config, engine_lifecycle, main, model_manager
+from backend.api import deps, synthesis
 from backend.engines.base import ENGINE_KOKORO
 from backend.job_queue import JobQueue
 
@@ -18,7 +19,7 @@ async def _client(monkeypatch):
     """Очередь и ASGI-клиент в одном event loop: воркер нельзя запускать в другом."""
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -96,7 +97,7 @@ def test_builtin_voices_appear_without_any_recording(monkeypatch):
             # «Веса на диске»: только это условие делает встроенные голоса
             # доступными, и задаётся оно менеджером моделей, а не хранилищем.
             monkeypatch.setattr(
-                main.model_manager,
+                model_manager,
                 "engine_available",
                 lambda engine_id: engine_id == ENGINE_KOKORO,
             )
@@ -151,7 +152,7 @@ def test_voice_delete_refused_while_queue_is_busy(monkeypatch):
     busy = {"value": True}
     monkeypatch.setattr(engine_lifecycle, "queue_busy_now", lambda: busy["value"])
     monkeypatch.setattr(
-        main.model_manager,
+        model_manager,
         "engine_available",
         lambda engine_id: engine_id == ENGINE_KOKORO,
     )
@@ -336,7 +337,7 @@ def test_render_text_analysis_does_not_block_other_requests(stub, fake_store, mo
         time.sleep(1.0)
         return {"status": "ready", "candidates_total": 0}
 
-    monkeypatch.setattr(main, "_analyze_text_chunks", slow_analysis)
+    monkeypatch.setattr(synthesis, "_analyze_text_chunks", slow_analysis)
 
     async def scenario() -> None:
         async with _client(monkeypatch) as (client, _queue):

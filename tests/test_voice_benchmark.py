@@ -17,6 +17,7 @@ import pytest
 from conftest import StubEngine
 
 from backend import audio_pipeline, benchmark, config, main
+from backend.api import deps
 from backend.audio_pipeline import RenderSettings, SpeakerSettings
 from backend.dialogue_parser import Replica
 from backend.engines.base import EngineInfo, EngineParam
@@ -71,7 +72,7 @@ class _Store:
 def store(voice, monkeypatch):
     """Один голос для роутов и для пайплайна: подменяем оба хранилища."""
     holder = _Store(voice)
-    monkeypatch.setattr(main, "get_store", lambda: holder)
+    monkeypatch.setattr(deps, "get_store", lambda: holder)
     monkeypatch.setattr(audio_pipeline, "get_store", lambda: holder)
     return voice
 
@@ -81,7 +82,7 @@ async def _client(monkeypatch):
     """Очередь и ASGI-клиент в одном event loop: воркер нельзя запускать в другом."""
     queue = JobQueue()
     await queue.start()
-    monkeypatch.setattr(main, "get_queue", lambda: queue)
+    monkeypatch.setattr(deps, "get_queue", lambda: queue)
     transport = httpx.ASGITransport(app=main.app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
