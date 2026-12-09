@@ -22,11 +22,11 @@ VOICE_SYNTEZ — локальный TTS-дашборд (FastAPI + Uvicorn + SQLi
 ## 2. Карта репозитория
 
 ### Точки входа
-- [run.sh](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/run.sh) — основной лаунчер (`exec uvicorn`), pidfile `.voice_syntez.pid`, выставляет `PYTHONHASHSEED=0`, `ORT_DISABLE_TELEMETRY=1`.
+- [run.sh](../run.sh) — основной лаунчер (`exec uvicorn`), pidfile `.voice_syntez.pid`, выставляет `PYTHONHASHSEED=0`, `ORT_DISABLE_TELEMETRY=1`.
 - `VOICE_SYNTEZ.command` — второй лаунчер (дублирует логику run.sh, см. 4.9).
-- [backend/main.py](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/main.py) — FastAPI-приложение, 93 роутера, 4135 строк.
-- [frontend/index.html](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/index.html) + [app.js](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js) — UI без сборки.
-- [tools/doctor.py](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/tools/doctor.py) — диагностика окружения.
+- [backend/main.py](../backend/main.py) — FastAPI-приложение, 93 роутера, 4135 строк.
+- [frontend/index.html](../frontend/index.html) + [app.js](../frontend/app.js) — UI без сборки.
+- [tools/doctor.py](../tools/doctor.py) — диагностика окружения.
 
 ### LOC по слоям (cloc)
 
@@ -77,7 +77,7 @@ VOICE_SYNTEZ — локальный TTS-дашборд (FastAPI + Uvicorn + SQLi
 ### 4.1 Backend / API
 
 **F-A1. Critical — Синхронный LLM-анализ в async-роутере**
-- Локация: [main.py:1914](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/main.py#L1914) `render_text`
+- Локация: [main.py:1914](../backend/main.py#L1914) `render_text`
 ```python
 chunks = split_into_chunks(text, config.chunk_chars(payload.chunk_strategy))
 if not chunks:
@@ -90,7 +90,7 @@ llm_report = _analyze_text_chunks(text, chunks)
 - Трудозатраты: S
 
 **F-A2. Critical — Синхронная запись референса в async-роутере**
-- Локация: [main.py:1240](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/main.py#L1240) `add_reference`
+- Локация: [main.py:1240](../backend/main.py#L1240) `add_reference`
 ```python
 try:
     profile = get_store().add_reference(
@@ -103,7 +103,7 @@ try:
 - Трудозатраты: S
 
 **F-A3. Major — Нет лимита на тело JSON**
-- Локация: [main.py:1019](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/main.py#L1019) `_read_json_body`; `import_project` (`main.py:2768`).
+- Локация: [main.py:1019](../backend/main.py#L1019) `_read_json_body`; `import_project` (`main.py:2768`).
 - Почему плохо: размер входа не ограничен ни в теле, ни при импорте архива.
 - Последствие: один огромный запрос выедает память процесса.
 - Рекомендация: проверять `Content-Length` и `len(data)` до `json.loads`/распаковки.
@@ -127,7 +127,7 @@ try:
 ### 4.2 Движки синтеза
 
 **F-E1. Critical — Fallback на CPU по любому исключению**
-- Локация: [xtts_engine.py:188-198](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/engines/xtts_engine.py#L188-L198)
+- Локация: [xtts_engine.py:188-198](../backend/engines/xtts_engine.py#L188-L198)
 ```python
 except Exception as exc:
     if self._device != "mps":
@@ -144,7 +144,7 @@ except Exception as exc:
 - Трудозатраты: S
 
 **F-E2. Major — `empty_cache()` только при выгрузке**
-- Локация: [base.py:77-92](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/engines/base.py#L77-L92) `release_torch_memory` (порядок `gc.collect()` → `empty_cache()` — **верный**).
+- Локация: [base.py:77-92](../backend/engines/base.py#L77-L92) `release_torch_memory` (порядок `gc.collect()` → `empty_cache()` — **верный**).
 - Почему плохо: между репликами длинного диалога кеш не сбрасывается.
 - Последствие: `driver_allocated_memory()` растёт от реплики к реплике — классический симптом MPS-утечки (§11.2).
 - Рекомендация: лёгкий `gc.collect(); torch.mps.empty_cache()` в конце обработки каждой реплики; логировать дельту.
@@ -174,7 +174,7 @@ except Exception as exc:
 
 **F-T1. Major — Перекомпиляция словаря произношения каждый проход.** `coverage_predicate` даёт O(слов×правил); нормализация и QA перечитывают текст заново (2–3 прохода на реплику). Рекомендация: кеш скомпилированного словаря по версии + один проход. Трудозатраты: M.
 
-**F-T2. Major — `parse_dialogue` квадратичен и без лимитов.** [dialogue_parser.py:307-318](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/dialogue_parser.py#L307-L318): накопление текста сегмента через повторную конкатенацию `segment.text = f"{segment.text} {chunk}"` в цикле — O(n²) по длине реплики.
+**F-T2. Major — `parse_dialogue` квадратичен и без лимитов.** [dialogue_parser.py:307-318](../backend/dialogue_parser.py#L307-L318): накопление текста сегмента через повторную конкатенацию `segment.text = f"{segment.text} {chunk}"` в цикле — O(n²) по длине реплики.
 ```python
 def append(chunk: str, line_number: int) -> None:
     chunk = chunk.strip()
@@ -191,15 +191,15 @@ def append(chunk: str, line_number: int) -> None:
 
 **F-T4. Minor — Accentizer-синглтон без сериализации инференса; preview отдаёт RUAccent до 50 000 знаков.** Рекомендация: lock вокруг инференса; ограничить размер preview. Трудозатраты: S.
 
-**F-T5. Minor — Drift с [docs/text-pipeline.md](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/docs/text-pipeline.md)** (описанные стадии не совпадают с фактическим порядком вызовов).
+**F-T5. Minor — Drift с [docs/text-pipeline.md](../docs/text-pipeline.md)** (описанные стадии не совпадают с фактическим порядком вызовов).
 
 ### 4.4 Пайплайн синтеза
 
-**F-S1. Major — Take'ы копятся без TTL.** [db/repositories/takes.py](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/db/repositories/takes.py) — `TakesRepository` знает только `add`/`get`/`list_for_replica`/`list_for_project`/`delete`/`paths`; ни TTL, ни лимита числа take'ов нет. Диск и БД растут неограниченно. Рекомендация: TTL/лимит числа take'ов. Трудозатраты: M.
+**F-S1. Major — Take'ы копятся без TTL.** [db/repositories/takes.py](../backend/db/repositories/takes.py) — `TakesRepository` знает только `add`/`get`/`list_for_replica`/`list_for_project`/`delete`/`paths`; ни TTL, ни лимита числа take'ов нет. Диск и БД растут неограниченно. Рекомендация: TTL/лимит числа take'ов. Трудозатраты: M.
 
 **F-S2. Major — Каскадное удаление реплик оставляет сироты-файлы.** FK `ON DELETE CASCADE` чистит строки, но не `output/projects/{id}/`. Рекомендация: уборка файлов по удалённым id в одной транзакции с записью в БД. Трудозатраты: M.
 
-**F-S3. Minor — Сравнение громкости на float; `_limit_peaks` на Python-цикле; таймлайн доверяет `duration_sec` из БД; дубль подсчёта длительности в [project_export.py:461](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/project_export.py#L461).** Трудозатраты: S.
+**F-S3. Minor — Сравнение громкости на float; `_limit_peaks` на Python-цикле; таймлайн доверяет `duration_sec` из БД; дубль подсчёта длительности в [project_export.py:461](../backend/project_export.py#L461).** Трудозатраты: S.
 
 ### 4.5 БД
 
@@ -213,7 +213,7 @@ def append(chunk: str, line_number: int) -> None:
 
 ### 4.6 Файловое хранилище
 
-**F-F1. Major — Лог не ротируется.** Пишет файл лаунчер `VOICE_SYNTEZ.command:37` (`LOG_FILE="$LOG_DIR/voice_syntez.log"`, append без ротации), а `logging.basicConfig` в [main.py:94](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/main.py#L94) задаёт только формат/уровень, без `FileHandler`; `logs/voice_syntez.log` = 592 КБ. Рекомендация: `RotatingFileHandler`. Трудозатраты: S.
+**F-F1. Major — Лог не ротируется.** Пишет файл лаунчер `VOICE_SYNTEZ.command:37` (`LOG_FILE="$LOG_DIR/voice_syntez.log"`, append без ротации), а `logging.basicConfig` в [main.py:94](../backend/main.py#L94) задаёт только формат/уровень, без `FileHandler`; `logs/voice_syntez.log` = 592 КБ. Рекомендация: `RotatingFileHandler`. Трудозатраты: S.
 
 **F-F2. Major — `voices.json` не восстанавливается из `voices/`.** Ручное удаление маркера/файла ломает библиотеку. Рекомендация: пересборка `voices.json` сканированием каталога при отсутствии. Трудозатраты: M.
 
@@ -221,14 +221,14 @@ def append(chunk: str, line_number: int) -> None:
 
 ### 4.7 Очередь задач
 
-**F-Q1. Critical — Нет persist очереди.** [job_queue.py:285-286](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/job_queue.py#L285-L286)
+**F-Q1. Critical — Нет persist очереди.** [job_queue.py:285-286](../backend/job_queue.py#L285-L286)
 ```python
 self._queue: asyncio.PriorityQueue | None = None
 self._jobs: dict[str, Job] = {}
 ```
 Последствие: рестарт/краш — задача исчезает без следа. Рекомендация: таблица `jobs` + восстановление при старте. Трудозатраты: M.
 
-**F-Q2. Major — Отмена стоящей в очереди задачи игнорируется.** [job_queue.py:730-735](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/job_queue.py#L730-L735). Рекомендация: проверять статус `cancelled` перед запуском. Трудозатраты: S.
+**F-Q2. Major — Отмена стоящей в очереди задачи игнорируется.** [job_queue.py:730-735](../backend/job_queue.py#L730-L735). Рекомендация: проверять статус `cancelled` перед запуском. Трудозатраты: S.
 
 **F-Q3. Major — Кооперативная отмена ждёт до 600 с; `_wait_for_memory()` без таймаута.** Очередь может встать навсегда. Рекомендация: таймаут ожидания памяти + прерываемая отмена. Трудозатраты: M.
 
@@ -238,13 +238,13 @@ self._jobs: dict[str, Job] = {}
 
 ### 4.8 Frontend
 
-**F-W1. Major — Гонки запросов без `AbortController`.** [app.js:3609](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L3609). Быстрое переключение вкладок/опросов приводит к «догоняющим» ответам, перетирающим состояние. Рекомендация: отменять предыдущий запрос. Трудозатраты: M.
+**F-W1. Major — Гонки запросов без `AbortController`.** [app.js:3609](../frontend/app.js#L3609). Быстрое переключение вкладок/опросов приводит к «догоняющим» ответам, перетирающим состояние. Рекомендация: отменять предыдущий запрос. Трудозатраты: M.
 
-**F-W2. Major — `init()` — один try на четыре шага.** [app.js:7558-7589](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L7558-L7589). Падение `loadEngines()` блокирует `loadVoices()`/`loadSavedProject()`. Рекомендация: раздельные try. Трудозатраты: S.
+**F-W2. Major — `init()` — один try на четыре шага.** [app.js:7558-7589](../frontend/app.js#L7558-L7589). Падение `loadEngines()` блокирует `loadVoices()`/`loadSavedProject()`. Рекомендация: раздельные try. Трудозатраты: S.
 
 **F-W3. Major — Монолит `app.js` 7591 строк.** Затрудняет поддержку. Рекомендация: разбить на модули (без изменения поведения). Трудозатраты: L.
 
-**F-W4. Minor — ⚠️ SECURITY: 60 `innerHTML`, два без `esc()`.** [app.js:1271](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L1271), [app.js:4263](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L4263) — только числовые id из БД, риск низкий, но правило нарушено. Рекомендация: `esc()` для любого динамического значения. Трудозатраты: S.
+**F-W4. Minor — ⚠️ SECURITY: 60 `innerHTML`, два без `esc()`.** [app.js:1271](../frontend/app.js#L1271), [app.js:4263](../frontend/app.js#L4263) — только числовые id из БД, риск низкий, но правило нарушено. Рекомендация: `esc()` для любого динамического значения. Трудозатраты: S.
 
 **F-W5. Minor — Нет `aria-*` и CSP.** Рекомендация: базовые aria-атрибуты и CSP-мета. Трудозатраты: S.
 
@@ -259,13 +259,13 @@ self._jobs: dict[str, Job] = {}
 ### 4.10 Тесты
 
 - 1170 `def test_`. Прогон зелёный (проверено в этой сессии).
-- **F-X1. Major — Smoke не проверяет MP3.** [tools/smoke.py:409](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/tools/smoke.py#L409): ключевой пользовательский выход не покрыт сквозной проверкой. Трудозатраты: S.
+- **F-X1. Major — Smoke не проверяет MP3.** [tools/smoke.py:409](../tools/smoke.py#L409): ключевой пользовательский выход не покрыт сквозной проверкой. Трудозатраты: S.
 - **F-X2. Major — Нет тестов на гонки, отмену и падение модели.** Заглушки всегда успешны. Рекомендация: параметризовать заглушку инференса на исключение. Трудозатраты: M.
 - **F-X3. Minor — Мусор в корне:** `dialogue.mp3`, `dialogue-2.mp3` (untracked), `total_audit.md`. Трудозатраты: S.
 
 ### 4.11 Конфигурация и зависимости
 
-- **F-C1. Major — `torch==2.14.0` vs `torchaudio==2.11.0`.** [requirements.txt:7-8](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/requirements.txt#L7-L8). Разные минорные ряды — риск резолва/ABI. Трудозатраты: S.
+- **F-C1. Major — `torch==2.14.0` vs `torchaudio==2.11.0`.** [requirements.txt:7-8](../requirements.txt#L7-L8). Разные минорные ряды — риск резолва/ABI. Трудозатраты: S.
 - **F-C2. Info — venv 2.8 ГБ; 4 файла requirements (`-denoise`, `-kokoro`, `-qwen`); возможны дубликаты зависимостей.** Трудозатраты: S.
 
 ### 4.12 Безопасность
@@ -330,11 +330,11 @@ self._jobs: dict[str, Job] = {}
 
 Локальный loopback-сервис, но правила соблюдены не везде.
 
-- ⚠️ **SECURITY Minor** — `innerHTML` без `esc()`: [app.js:1271](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L1271), [app.js:4263](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L4263). Значения — числовые id из БД, но правило нарушено.
+- ⚠️ **SECURITY Minor** — `innerHTML` без `esc()`: [app.js:1271](../frontend/app.js#L1271), [app.js:4263](../frontend/app.js#L4263). Значения — числовые id из БД, но правило нарушено.
 - ⚠️ **SECURITY Minor** — `str(exc)` уходит в браузер (`main.py:492,499`) → утечка внутренних деталей.
-- ⚠️ **SECURITY Major** — zip-bomb при импорте: [project_export.py:574-599](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/project_export.py#L574-L599) `_validate_entries` проверяет путь, тип и место назначения, но **не** размер и не число записей; `_extract` (`:602`) распаковывает без лимитов. Path-traversal закрыт (uuid-имена + `safe_component`).
+- ⚠️ **SECURITY Major** — zip-bomb при импорте: [project_export.py:574-599](../backend/project_export.py#L574-L599) `_validate_entries` проверяет путь, тип и место назначения, но **не** размер и не число записей; `_extract` (`:602`) распаковывает без лимитов. Path-traversal закрыт (uuid-имена + `safe_component`).
 - ⚠️ **SECURITY Major** — нет лимита размера тела запроса (`_read_json_body`, `main.py:1019`).
-- ✅ Привязка к `127.0.0.1` корректна; CORS `*` не открыт; секретов в репозитории не найдено; `shell=True` — 0; `pickle.load` — 0; `eval(` — 1 вхождение, и это `model.eval()` в [kokoro_engine.py:281](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/engines/kokoro_engine.py#L281) (не проблема).
+- ✅ Привязка к `127.0.0.1` корректна; CORS `*` не открыт; секретов в репозитории не найдено; `shell=True` — 0; `pickle.load` — 0; `eval(` — 1 вхождение, и это `model.eval()` в [kokoro_engine.py:281](../backend/engines/kokoro_engine.py#L281) (не проблема).
 - ✅ SQL — только параметризованные запросы (f-string в SQL не найдено).
 
 ---
@@ -452,7 +452,7 @@ radon cc backend/ -s -a && radon mi backend/ -s
 
 ### 11.2 Очистка MPS-памяти и утечки
 
-- ✅ `gc.collect()` вызывается **перед** `torch.mps.empty_cache()` ([base.py:85-90](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/backend/engines/base.py#L85-L90)) — соответствует требованию §11.2.
+- ✅ `gc.collect()` вызывается **перед** `torch.mps.empty_cache()` ([base.py:85-90](../backend/engines/base.py#L85-L90)) — соответствует требованию §11.2.
 - ❌ `empty_cache()` **не вызывается между синтезами** — только при выгрузке модели. `driver_allocated_memory()` может расти от реплики к реплике (§11.2, «главный симптом утечки»).
 - ❌ Нет логирования `driver_allocated_memory()` до/после каждого синтеза.
 - Severity: **Critical** (для длинных диалогов) — потенциальная утечка невидима.
@@ -482,7 +482,7 @@ radon cc backend/ -s -a && radon mi backend/ -s
 
 - ❌ Нет логирования времени синтеза каждой реплики → thermal-деградация невидима.
 - ❌ Нет паузы/кулдауна между репликами (в бенчмарках StyleTTS2 использовался cooldown).
-- ❌ [tools/doctor.py](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/tools/doctor.py) не проверяет thermal state. (`memory_pressure` есть в `backend/llm/memory_policy.py:291`, но не в doctor.)
+- ❌ [tools/doctor.py](../tools/doctor.py) не проверяет thermal state. (`memory_pressure` есть в `backend/llm/memory_policy.py:291`, но не в doctor.)
 - Severity: **Major** — на 10+ минутах аудио рост времени реплик спишут на «модель тормозит».
 
 ### 11.6 Отладка Metal и профилирование

@@ -36,7 +36,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from multiprocessing import Pipe
 from multiprocessing.connection import Connection
 from typing import Any
@@ -57,7 +57,7 @@ EXIT_WAIT_SEC = 0.5
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 @dataclass
@@ -129,7 +129,7 @@ def _now_iso_from(monotonic_at: float | None) -> str | None:
     if monotonic_at is None:
         return None
     delta = monotonic_at - time.monotonic()
-    return datetime.fromtimestamp(time.time() + delta, timezone.utc).isoformat(
+    return datetime.fromtimestamp(time.time() + delta, UTC).isoformat(
         timespec="seconds"
     )
 

@@ -24,6 +24,7 @@ from conftest import (  # noqa: F401 — sine нужен фикстуре voices
 from test_projects_api import _client, _create_project
 from test_text_preview_api import F5_VOICE
 
+from backend import pronunciation_suggest
 from backend.llm import analyzer as llm
 from backend.llm import integration as llm_integration
 from backend.llm import memory_policy as memory
@@ -451,6 +452,10 @@ def test_llm_candidates_include_dropped_annotations_as_review(llm_env, voices, s
     assert dropped[0]["needs_review"] is True
 
 
+@pytest.mark.skipif(
+    pronunciation_suggest.omographs_path() is None,
+    reason="словарь омографов ruaccent ещё не скачан: «замок» не распознаётся как омограф",
+)
 def test_analyze_keeps_working_when_llm_module_disabled(llm_env, voices, stub, monkeypatch):
     """Классический путь `/analyze` без LLM остаётся полностью рабочим (регрессия)."""
     llm_env(enabled=False)

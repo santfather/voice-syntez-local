@@ -9,7 +9,7 @@ import logging
 import shutil
 import uuid
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -49,7 +49,7 @@ def _analysis_status_from_rows(rows: list[dict]) -> str:
 
 def _now_iso() -> str:
     """Метка времени анализа в том же формате, что у остальных записей базы."""
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 logger = logging.getLogger(__name__)

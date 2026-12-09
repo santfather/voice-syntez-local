@@ -33,7 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,7 +62,7 @@ def _report(path: Path) -> dict:
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _timestamp(value: str) -> datetime | None:
@@ -106,7 +106,7 @@ def _recent_reports(reports_dir: Path, since: datetime) -> list[Path]:
     found = [
         path
         for path in reports_dir.glob("Python-*.ips")
-        if datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc) >= since
+        if datetime.fromtimestamp(path.stat().st_mtime, tz=UTC) >= since
     ]
     return sorted(found, key=lambda item: item.stat().st_mtime)
 

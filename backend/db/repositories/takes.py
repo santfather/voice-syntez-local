@@ -1,13 +1,13 @@
 """Варианты (takes) реплик: готовое аудио и то, чем оно получено."""
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from . import dumps, loads
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def row_to_take(row: sqlite3.Row) -> dict:

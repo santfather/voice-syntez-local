@@ -7,7 +7,7 @@ import re
 import threading
 import uuid
 from dataclasses import asdict, dataclass, field, fields
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import audio_analysis, config, emotions, transcribe
@@ -219,7 +219,7 @@ class ReferenceProfile:
     # консервативное: новая запись не становится автоматической сама по себе.
     enabled_for_auto: bool = False
     created_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds")
+        default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds")
     )
     # Меняется при правке профиля; пустая строка — «не правили с момента записи».
     updated_at: str = ""
@@ -304,7 +304,7 @@ class Voice:
     gender: str
     ref_text: str
     audio_file: str  # имя файла внутри voices/
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
     f0_hz: float | None = None  # измеренная высота тона референса, Гц
     gender_warning: str | None = None  # F0 противоречит заявленному полу
     band_warning: str | None = None  # запись узкополосная: верх срезан кодеком/телефоном
@@ -869,7 +869,7 @@ class VoicesStore:
             except ValueError:
                 path.unlink(missing_ok=True)
                 raise
-            now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            now = datetime.now(UTC).isoformat(timespec="seconds")
             profile = ReferenceProfile(
                 id=profile_id,
                 voice_id=voice_id,
@@ -976,7 +976,7 @@ class VoicesStore:
                 profile.enabled_for_auto = bool(enabled_for_auto)
                 changed = True
             if changed:
-                profile.updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                profile.updated_at = datetime.now(UTC).isoformat(timespec="seconds")
             self._write(voices)
         logger.info("Голос %s: референс %s обновлён (%s)", voice_id, profile_id, profile.emotion)
         return profile

@@ -8,7 +8,7 @@
 поднимет дашборд (`auto` и `cpu`), и печатает измеренные числа.
 
 Ничего не мокает: веса, сеть (только если модель ещё не скачана) и минуты времени.
-Поэтому в pytest не входит (см. `pytest.ini`) и запускается вручную:
+Поэтому в pytest не входит (см. `[tool.pytest.ini_options]` в `pyproject.toml`) и запускается вручную:
 
     ./venv/bin/python tools/qwen_feasibility.py --ref /путь/к/речи.wav
     ./venv/bin/python tools/qwen_feasibility.py --plan          # план без моделей
