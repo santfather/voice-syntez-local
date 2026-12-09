@@ -1,0 +1,26 @@
+[project]
+name = "voice-syntez"
+version = "0.1.0"
+description = "Local-first studio for voicing Russian dialogues with cloned voices (F5-TTS, XTTS v2, Qwen3-TTS, Kokoro)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+# Runtime dependencies are pinned in requirements*.txt (torch/torchaudio/f5-tts
+# must move together); this file only carries metadata and tool configuration.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["ui-design", "venv", "models", "voices", "output", "recordings", "data", "logs"]
+
+[tool.ruff.lint]
+# Ruff's default rule set (pyflakes + core pycodestyle) plus pyupgrade and
+# implicit-string-concatenation checks the codebase already follows.
+extend-select = ["UP", "ISC"]
+# StrEnum changes str()/format() of members, which the queue serialises: keep (str, Enum).
+ignore = ["UP042"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

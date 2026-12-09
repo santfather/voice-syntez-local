@@ -1071,7 +1071,7 @@ def _review_markdown(cases: list[DatasetCase]) -> str:
     for case, item in review_items[:60]:
         lines.append(
             f"| `{case.id}` | `{case.category}` | «{item.source}» | "
-            + f"{item.meaning or case.notes} |"
+             f"{item.meaning or case.notes} |"
         )
     if len(review_items) > 60:
         lines.append(f"| … | | | ещё {len(review_items) - 60} аннотаций |")

@@ -110,7 +110,7 @@ VOICE_SYNTEZ/
 ├── requirements-denoise.txt # опциональный DeepFilterNet (ставится с --no-deps)
 ├── requirements-qwen.txt    # опциональный Qwen3-TTS (ставится с --no-deps: свой transformers)
 ├── requirements-kokoro.txt  # опциональный Kokoro-ru (ставится с зависимостями: конфликтов версий нет)
-├── pytest.ini               # конфиг pytest: ищем тесты в tests/, корень проекта — в pythonpath
+├── pyproject.toml           # метаданные, конфиг ruff и pytest (тесты в tests/, корень — в pythonpath)
 ├── tests/                   # юнит-тесты на движке-заглушке, модели не поднимаются
 │   ├── conftest.py          # общие фикстуры: workspace (все пути в tmp), StubEngine вместо моделей
 │   ├── fake_worker_engine.py # подставной воркер для тестов изоляции синтеза

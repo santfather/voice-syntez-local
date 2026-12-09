@@ -1,175 +1,159 @@
-# TTS-дашборд: озвучка русских диалогов
+# VOICE_SYNTEZ: local studio for voicing Russian dialogues
 
-Локальное веб-приложение: вставляете диалог в формате `Спикер: реплика`, назначаете каждому
-спикеру голос (клонируется из вашего reference-аудио) и параметры речи — на выходе один готовый
-аудиофайл со всем диалогом. Второй режим — **«Сплошной текст»**: загрузка `.txt`/`.md` и озвучка
-одним голосом, без спикеров и маркеров. Третий — **«Сам себе звукорежиссер»**: диалог
-озвучивается не моделью, а вами с микрофона, и собирается в один MP3.
+[![CI](https://github.com/santfather/voice-syntez-local/actions/workflows/ci.yml/badge.svg)](https://github.com/santfather/voice-syntez-local/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
+![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688)
+![License: MIT](https://img.shields.io/badge/code%20license-MIT-green)
 
-Всё работает офлайн; интернет нужен только для установки зависимостей и загрузки весов моделей.
+**English** · [Русский](README.ru.md)
 
-## Возможности
+VOICE_SYNTEZ turns a script written as `Speaker: line` into a single, mixed audio track. Each
+speaker gets a voice cloned from a short reference recording, and every line goes through a
+Russian text pipeline (numbers, the letter «ё», stress marks, a custom pronunciation dictionary)
+before it reaches the model. Everything runs offline on a Mac: the internet is only needed to
+install dependencies and download model weights.
 
-| Вкладка | Что делает |
+> Screenshots and an audio sample are coming soon.
+
+## What it does
+
+| Tab | Purpose |
 |---|---|
-| `01` **Голоса** | Библиотека голосов: клонирование из reference-аудио, проверка качества записи (пол, перегрузка, полоса), сравнение голоса на разных движках, эмоции и интонационные профили |
-| `02` **Озвучка диалога** | Разбор диалога по спикерам, назначение голосов, варианты (take'ы) реплик, проверка качества синтеза, таймлайн, рендер целиком, экспорт и импорт проекта |
-| `03` **Сплошной текст** | Озвучка целого `.txt`/`.md` одним голосом + панель «Предложения для словаря» |
-| `04` **Сам себе звукорежиссер** | Запись реплик диалога с микрофона браузера: роли, дубли, минимальная обработка, сборка в исходном порядке → один MP3 |
-| `05` **Словарь** | Правила произношения: ударения и «ё», приоритет над автоматом, предпросмотр «что услышит модель» |
-| `06` **Модели** | Веса на диске: скачать, удалить, выгрузить из памяти, очистить кеш приложения |
+| **Voices** | Voice library: clone from reference audio, recording-quality checks (clipping, bandwidth, gender), compare one voice across engines, emotion and intonation profiles |
+| **Dialogue** | Parse the script by speaker, assign voices, keep several takes per line, automatic quality checks, timeline, full render, project export and import |
+| **Plain text** | Voice a whole `.txt`/`.md` file with one voice, with suggestions for the pronunciation dictionary |
+| **Self-recording** | Record the dialogue yourself from the browser microphone: roles, takes, light processing, assembled into one MP3 |
+| **Dictionary** | Pronunciation rules (stress and «ё») that override automatic choices, with a "what the model will hear" preview |
+| **Models** | Download, delete and unload model weights, clear caches |
 
-Сброс вкладки (только кеш или полный, вместе с открытым проектом) — панель «Сброс» на вкладках
-`02` и `03`.
+The engine is chosen **per voice**, so one dialogue can mix five engines:
+[F5-TTS](https://github.com/SWivid/F5-TTS) (Russian fine-tune, default),
+XTTS v2 and its Russian fine-tune, Qwen3-TTS 1.7B and Kokoro-ru. If an engine's weights are
+missing, it falls back to F5 instead of failing the render.
 
-Движок выбирается **для каждого голоса отдельно**, а не глобально: в одном диалоге можно смешивать
-F5-TTS, XTTS, Qwen3-TTS и Kokoro-ru. Поддерживаются `f5` (F5-TTS Russian, ударения, по умолчанию),
-`xtts` (XTTS v2), `xtts-banana` (русский файнтюн), `qwen3-tts` (Qwen3-TTS 1.7B, необязательный пакет
-и веса ~4.5 ГБ) и `kokoro-ru` (пресетный черновой движок: свои встроенные голоса вместо клонирования,
-веса ~0.7 ГБ — карточки «Света», «Дима» и «Маша» появляются в «Моих голосах» сами, как только веса
-скачаны). У движка есть режимы работы — черновик, качество, эксперимент — а у движка, чьи
-веса не скачаны, объявлен откат на F5, чтобы диалог не падал. Подробности —
-в [`docs/install.md`](docs/install.md) и [`docs/synthesis.md`](docs/synthesis.md).
+## Tech stack
 
-## Требования
+- **Backend:** Python 3.11, FastAPI, Uvicorn, SQLite with versioned migrations
+- **ML:** PyTorch (Apple MPS with CPU fallback), F5-TTS, Coqui XTTS v2, Qwen3-TTS, Kokoro,
+  Whisper (transcription), RUAccent (stress), local LLM through Ollama (intonation analysis)
+- **Audio:** librosa, pyloudnorm (LUFS normalisation), pydub/ffmpeg, soundfile
+- **Frontend:** vanilla JavaScript ES modules, no build step
+- **Quality:** pytest (1500+ tests that run without model weights), ruff, GitHub Actions
 
-- macOS на Apple Silicon (M1/M2/M3), ≥ 16 ГБ ОЗУ. Поднятые движки остаются в памяти: F5-TTS ~1.4 ГБ,
-  XTTS базовая ~1.9 ГБ, banana-файнтюн ~5.2 ГБ (набор «F5 + обе XTTS» — порядка 9 ГБ), Qwen3-TTS
-  ~4.5 ГБ плюс ~0.4 ГБ её токенизатора, Kokoro-ru ~0.7 ГБ.
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Browser dashboard<br/>(vanilla JS)"] -->|REST| API["FastAPI backend"]
+    API --> TP["Text pipeline<br/>numbers · ё · dictionary · stress"]
+    API --> Q["Job queue<br/>(one at a time)"]
+    API --> DB[("SQLite<br/>projects · lines · takes")]
+    Q --> AP["Audio pipeline<br/>chunking · QA · takes"]
+    AP --> SUP["Engine supervisor<br/>restarts · DEGRADED · memory guard"]
+    SUP --> W1["F5-TTS worker"]
+    SUP --> W2["XTTS worker"]
+    SUP --> W3["Qwen3 / Kokoro workers"]
+    AP --> MIX["Mixing & export<br/>LUFS · MP3 · SRT/VTT · stems"]
+    API -.->|optional| LLM["Ollama LLM<br/>intonation hints"]
+```
+
+More detail on layers, workers and the database schema is in
+[`docs/architecture.md`](docs/architecture.md).
+
+## Engineering highlights
+
+- **Crash isolation.** Every TTS engine runs in its own worker process, started with `Popen`
+  rather than `fork` (forking after Metal/MPS init is a known crash source on macOS). A native
+  crash (SIGABRT, SIGSEGV, out-of-memory kill) only takes down the worker: the supervisor
+  records the signal and reason, starts a replacement, and after repeated crashes moves the
+  engine to a `DEGRADED` state with a cool-down instead of restarting in a loop.
+- **Hung inference is killed, not waited on.** Each synthesis chunk has a timeout; since a
+  native call cannot be interrupted from outside, the worker process is terminated and
+  replaced so the queue never stalls behind it.
+- **Memory budget.** Engines are loaded lazily and stay warm, but a memory guard checks the
+  projected footprint before loading a model, tracks worker RSS and system pressure, and
+  unloads idle engines, so a 16 GB laptop can run several large models.
+- **Recoverable state.** Audio files are written atomically (`.part` file, validation, then
+  `os.replace`). On startup, anything left "rendering" is marked as interrupted with a reason,
+  and finished lines are kept, so a crash in line four never loses lines one to three.
+- **Russian text pipeline.** Numbers, units, abbreviations and Latin words are expanded into
+  Russian words, «ё» is restored from a dictionary plus a homograph model, stress is placed by
+  RUAccent, and user dictionary rules always win. A preview shows exactly what the model will
+  receive.
+- **LLM with guard rails.** An optional local LLM (Ollama) suggests intonation and flags
+  ambiguous words, but it can only return annotations against the source text: it never
+  rewrites text or places stress. Its quality is measured on a gold corpus with a benchmark
+  harness in `tools/`.
+- **Tests without weights.** The test suite swaps real models for a stub engine and synthetic
+  audio, so all of it runs on a plain Linux CI runner. Tests that need real weights are gated
+  behind environment variables.
+
+## Requirements
+
+- macOS on Apple Silicon (M1 or later) with at least 16 GB of RAM. Loaded engines stay in
+  memory: F5-TTS uses about 1.4 GB, base XTTS about 1.9 GB, the Russian XTTS fine-tune about
+  5.2 GB, Qwen3-TTS about 4.9 GB and Kokoro-ru about 0.7 GB.
 - Python 3.11 (`brew install python@3.11`)
-- ffmpeg (`brew install ffmpeg`) — нужен для MP3 и m4a/mp3-референсов
+- ffmpeg (`brew install ffmpeg`), needed for MP3 and m4a/mp3 references
 
-## Установка
+The test suite also runs on Linux without a GPU.
+
+## Quick start
+
+```bash
+bash VOICE_SYNTEZ.command
+```
+
+The launcher finds Python 3.11+, creates `venv` if needed, installs dependencies, starts the
+backend on the first free port from 8000 and opens the browser. You can also double-click
+`VOICE_SYNTEZ.command` in Finder. Manual setup:
 
 ```bash
 python3.11 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+./run.sh                                   # http://127.0.0.1:8000
+./venv/bin/python tools/doctor.py          # check Python, packages, ffmpeg, weights, port
 ```
 
-Веса моделей скачиваются отдельно: F5-TTS — сам при первом старте, остальные — кнопкой «Скачать»
-во вкладке `06` «Модели». Полная инструкция, ручная загрузка весов, опциональный DeepFilterNet
-(очистка шумных референсов) и необязательный движок Qwen3-TTS — в [`docs/install.md`](docs/install.md).
+F5-TTS weights download on first start; other engines are downloaded from the **Models** tab.
+See [`docs/install.md`](docs/install.md) for manual downloads and optional packages.
 
-## Запуск
-
-Самый простой способ — **двойной клик по `VOICE_SYNTEZ.command`** в Finder (то же самое:
-`bash VOICE_SYNTEZ.command`). Лаунчер сам находит Python 3.11+, при необходимости создаёт `venv`,
-ставит зависимости, поднимает backend на свободном порту начиная с 8000 и открывает браузер.
+## Tests
 
 ```bash
-bash VOICE_SYNTEZ.command      # лаунчер: venv, зависимости, сервер, браузер
-./run.sh                       # старый способ (venv уже активирован)
+./venv/bin/python -m pytest      # no model weights needed: stub engine and synthetic audio
+ruff check .
 ```
 
-| Что | Где |
-|---|---|
-| Адрес по умолчанию | <http://127.0.0.1:8000> (занят — лаунчер возьмёт следующий свободный) |
-| Лог | `logs/voice_syntez.log` |
-| Остановка | `Ctrl+C` в окне лаунчера |
-| Второй экземпляр | запрещён: замок `.voice_syntez.lock`, повторный запуск просто откроет браузер |
-| Проверка окружения | `./venv/bin/python tools/doctor.py` — версия Python, зависимости, ffmpeg, веса, права, порт |
+See [`docs/testing.md`](docs/testing.md) for test groups and real-model runs.
 
-Модель грузится в фоне при старте (~15 с на MPS); индикатор в шапке дашборда показывает готовность.
-Подробности про порты, логи и устройство лаунчера — в [`docs/install.md`](docs/install.md).
-
-## Первый сценарий: диалог за пять шагов
-
-1. **Голоса** — создайте голос из записи 6–15 с (или запишите прямо в браузере) и проверьте бейджи
-   качества. Голос можно позже перевести на другой движок, не теряя референс.
-2. **Озвучка диалога** — вставьте текст вида `Анна: Привет!`, нажмите «Разобрать», назначьте
-   голоса спикерам и при необходимости задайте паузы и громкость.
-3. **Подготовка** — обязательный проход: нормализация текста, «ё», словарь, ударения. Если включён
-   локальный LLM-анализатор — ещё и подсказки по интонации.
-4. **Рендер** — «Озвучить диалог». Реплики синтезируются по очереди, у каждой можно сравнить
-   варианты и оставить лучший; таймлайн показывает, где что звучит.
-5. **Экспорт** — скачать готовый файл, выгрузить `.ttsproject` (проект с аудио) или отдельные
-   дорожки и субтитры.
-
-Пошаговое описание интерфейса со всеми кнопками — в [`docs/guide-tabs.md`](docs/guide-tabs.md).
-
-## Где лежат данные
-
-| Путь | Что там |
-|---|---|
-| `data/voice_syntez.db` | проекты, реплики, take'ы, правила словаря (SQLite) |
-| `voices/` | reference-аудио и `voices.json` — библиотека голосов |
-| `output/` | готовые файлы; `output/projects/{id}/` — куски проектов |
-| `recordings/` | проекты вкладки «Сам себе звукорежиссер»: сырые дубли, обработанные версии, готовый MP3 |
-| `models/` | веса F5-TTS, XTTS, Qwen3-TTS и Kokoro-ru (в git не попадают) |
-| `benchmarks/` | корпуса и результаты прогонов LLM-анализатора и переноса просодии |
-| `logs/` | журнал backend |
-
-Все перечисленные каталоги, кроме `benchmarks/`, — рабочее состояние пользователя и в git не
-попадают.
-
-## Тесты
-
-```bash
-./venv/bin/python -m pytest -q      # модели не поднимаются: движок-заглушка
-```
-
-Реальные модели и живой сервис для pytest не нужны — тесты идут на заглушках и синтетическом
-аудио. Что именно проверяется, как гонять отдельные наборы и чем отличаются real-model прогоны —
-в [`docs/testing.md`](docs/testing.md).
-
-## Если что-то не работает
-
-| Симптом | Что делать |
-|---|---|
-| `ffmpeg не найден` | `brew install ffmpeg` — без него не работает MP3 |
-| Порт занят | ничего: лаунчер сам выберет свободный, либо `PORT=8010 bash VOICE_SYNTEZ.command` |
-| «Приложение уже запущено» | открыть <http://127.0.0.1:8000>; второй экземпляр не поднимается намеренно |
-| Модель не поднимается | `./venv/bin/python tools/doctor.py` — покажет, каких весов не хватает |
-| Не хватает памяти | выгрузить лишний движок во вкладке `06` «Модели»; держите один движок вместо трёх |
-| Тумблер очистки записи погашен | DeepFilterNet не установлен: `pip install --no-deps -r requirements-denoise.txt` |
-
-Больше диагностики — в [`docs/operations.md`](docs/operations.md) и
-[`docs/known-issues.md`](docs/known-issues.md).
-
-## Структура репозитория
+## Project layout
 
 ```text
-backend/          FastAPI-приложение: движки, пайплайн синтеза, БД, очередь, ресурсы
-frontend/         дашборд без сборки: index.html + app.js + style.css
-tools/            вспомогательные скрипты: doctor, benchmark'и, генератор корпуса, диагностика
-tests/            pytest: модели не поднимаются, движок-заглушка
-benchmarks/       gold-корпус LLM-анализатора и корпус переноса просодии
-docs/             документация: руководство, API, архитектура, эксплуатация
-models/ voices/ output/ recordings/ data/ logs/   рабочие каталоги (в git не попадают)
-VOICE_SYNTEZ.command   лаунчер для macOS
+backend/     FastAPI app: engines and workers, synthesis pipeline, database, queue, resources
+frontend/    dashboard without a build step: index.html + ES modules + style.css
+tools/       doctor, benchmarks, corpus generators, diagnostics, smoke test
+tests/       pytest suite (stub engine, no models loaded)
+benchmarks/  gold corpus for the LLM analyser and the prosody-transfer corpus
+docs/        user guide, API reference, architecture, operations (in Russian)
+reports/     engineering reports: full audit, crash audit, performance
+ui-design/   static design reference (Next.js mock-up), not used at runtime
 ```
 
-Разбор слоёв, воркеров и схемы БД — в [`docs/architecture.md`](docs/architecture.md).
+## Documentation
 
-## Документация
+Detailed documentation is in Russian and lives in [`docs/`](docs/README.md): installation,
+a tab-by-tab guide, the synthesis and text pipelines, the API reference, architecture,
+operations and known issues.
 
-| Страница | О чём |
-|---|---|
-| [`docs/install.md`](docs/install.md) | Установка, запуск, веса моделей, окружение |
-| [`docs/guide-tabs.md`](docs/guide-tabs.md) | Как пользоваться: все вкладки по шагам |
-| [`docs/synthesis.md`](docs/synthesis.md) | Параметры синтеза и сборки трека |
-| [`docs/text-pipeline.md`](docs/text-pipeline.md) | Подготовка текста: числа, «ё», словарь, ударения |
-| [`docs/dialogue.md`](docs/dialogue.md) | Диалог, реплики, take'ы, QA, короткие реплики, прогрев |
-| [`docs/recording.md`](docs/recording.md) | Вкладка «Сам себе звукорежиссер» |
-| [`docs/prosody.md`](docs/prosody.md) | Эмоции, интонация и референс-профили |
-| [`docs/llm-analysis.md`](docs/llm-analysis.md) | Лингвистический анализ локальной LLM |
-| [`docs/api.md`](docs/api.md) | Справочник API |
-| [`docs/architecture.md`](docs/architecture.md) | Архитектура и структура проекта |
-| [`docs/operations.md`](docs/operations.md) | Ресурсы, очередь, восстановление, диагностика |
-| [`docs/known-issues.md`](docs/known-issues.md) | Ограничения и открытые вопросы |
-| [`docs/testing.md`](docs/testing.md) | Тесты и прогоны |
-| [`docs/history.md`](docs/history.md) | Журнал фаз проекта |
+## License
 
-## Лицензии
+The source code is released under the [MIT License](LICENSE).
 
-Код F5-TTS — MIT, но его веса (включая русский файнтюн `Misha24-10/F5-TTS_RUSSIAN`)
-распространяются под **CC-BY-NC-4.0**: обучены на датасете Emilia и некоммерческие. Веса XTTS v2 —
-под **Coqui Public Model License (CPML)**, тоже некоммерческой; русский файнтюн
-`Ftfyhh/xttsv2_banana` публикуется без лицензии в карточке модели, но как производная XTTS v2
-наследует ту же CPML. Веса и код Qwen3-TTS — под
-Apache-2.0, а веса Kokoro-ru — под **OpenRAIL** (разрешительная, с ограничениями на вредное
-применение), то есть обе коммерчески пригодны. Но проект целиком содержит и некоммерческие модели,
-поэтому годится для личного и исследовательского использования: **коммерческое использование
-запрещено** лицензиями F5-TTS Russian, XTTS v2 и её banana-файнтюна без отдельного согласования
-с правообладателями.
+Model weights are not part of this repository and keep their own licenses. F5-TTS weights
+(including the Russian fine-tune `Misha24-10/F5-TTS_RUSSIAN`) are **CC-BY-NC-4.0**. XTTS v2
+weights and the `Ftfyhh/xttsv2_banana` fine-tune fall under the **Coqui Public Model License**,
+which is non-commercial. Qwen3-TTS is Apache-2.0 and Kokoro-ru weights are OpenRAIL. Because
+some of the supported models are non-commercial, using the full application commercially
+requires separate permission from those rights holders.

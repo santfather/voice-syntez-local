@@ -259,8 +259,8 @@ def rank_models(models: dict) -> list[tuple[str, list[str]]]:
                 [
                     note,
                     f"issue_f1={_fmt(metrics.get('issue_f1'))}",
-                    f"совпало аннотаций={metrics.get('matched_annotations')} "
-                    + f"из {metrics.get('gold_annotations')}",
+                    (f"совпало аннотаций={metrics.get('matched_annotations')} "
+                     f"из {metrics.get('gold_annotations')}"),
                     f"critical_error_rate={_fmt(metrics.get('critical_error_rate'))}",
                     f"false_positive_rate={_fmt(metrics.get('false_positive_rate'))}",
                     f"schema_valid_rate={_fmt(metrics.get('schema_valid_rate'))}",
@@ -318,8 +318,8 @@ def build_report(run: dict, *, dataset: dict | None = None) -> str:
         f"- prompt version: `{benchmark.get('prompt_version')}`",
         f"- schema version: `{benchmark.get('schema_version')}`",
         f"- режим схемы: `{(benchmark.get('options') or {}).get('response_format', 'json')}`",
-        f"- скрытое рассуждение: `{(benchmark.get('options') or {}).get('think')}` "
-        + "(auto: выключается у моделей с возможностью thinking)",
+        (f"- скрытое рассуждение: `{(benchmark.get('options') or {}).get('think')}` "
+         "(auto: выключается у моделей с возможностью thinking)"),
         (
             f"- num_ctx: `{(benchmark.get('options') or {}).get('num_ctx')}`, "
             f"temperature: `{(benchmark.get('options') or {}).get('temperature')}`, "

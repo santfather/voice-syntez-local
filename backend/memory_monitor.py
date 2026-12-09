@@ -146,8 +146,10 @@ def classify(
     if worker_peak_rss_mb > worker_max:
         return (
             STATE_CRITICAL,
-            f"процесс синтеза занимает {worker_peak_rss_mb:.0f} МБ "
-            f"(лимит {worker_max:.0f} МБ)",
+            (
+                f"процесс синтеза занимает {worker_peak_rss_mb:.0f} МБ "
+                f"(лимит {worker_max:.0f} МБ)"
+            ),
         )
 
     if system_percent > threshold - WARNING_SYSTEM_MARGIN:
@@ -160,8 +162,8 @@ def classify(
     if worker_peak_rss_mb > worker_max * WARNING_RSS_RATIO:
         return (
             STATE_WARNING,
-            f"процесс синтеза занимает {worker_peak_rss_mb:.0f} МБ — близко к лимиту "
-            + f"{worker_max:.0f} МБ",
+            (f"процесс синтеза занимает {worker_peak_rss_mb:.0f} МБ — близко к лимиту "
+             f"{worker_max:.0f} МБ"),
         )
     return STATE_NORMAL, "памяти достаточно"
 

@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 # Поля, которые сравниваются при проверке действительности разбора.
 CACHE_KEY_FIELDS: tuple[str, ...] = (
@@ -33,7 +33,7 @@ CACHE_KEY_FIELDS: tuple[str, ...] = (
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _row_to_analysis(row: sqlite3.Row) -> dict:

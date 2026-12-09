@@ -186,7 +186,7 @@ tests/fake_worker_engine.py:88:        os.abort()
 import os
 import sys
 
-BASE = "/Users/vladislavkovalenko/Projects/VOICE_SYNTEZ"
+BASE = "/path/to/VOICE_SYNTEZ"
 sys.path.insert(0, BASE)
 sys.path.insert(0, os.path.join(BASE, "tests"))
 os.environ["TTS_WORKER_ISOLATION"] = "1"
@@ -211,7 +211,7 @@ finally:
 Команда запуска:
 
 ```bash
-cd /Users/vladislavkovalenko/Projects/VOICE_SYNTEZ
+cd /path/to/VOICE_SYNTEZ
 venv/bin/python /tmp/repro_crash.py
 ```
 
@@ -383,7 +383,7 @@ run.sh:137  exec uvicorn backend.main:app --host 127.0.0.1 --port $PORT   (1 в�
 
 1. **Изоляция не сломана.**
    ```bash
-   cd /Users/vladislavkovalenko/Projects/VOICE_SYNTEZ
+   cd /path/to/VOICE_SYNTEZ
    venv/bin/python -m pytest tests/test_worker_isolation.py tests/test_worker_recovery.py \
        tests/test_crash_report_acceptance.py tests/test_memory_and_shutdown.py -q
    ```

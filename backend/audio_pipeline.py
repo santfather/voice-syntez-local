@@ -1154,7 +1154,7 @@ async def _synthesize_chunk(
                 ),
                 timeout=config.CHUNK_TIMEOUT_SEC,
             )
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             # Зависший инференс нельзя прервать снаружи, если модель живёт в
             # отдельном процессе: поток остался бы в нативном вызове, воркер —
             # занятым навсегда, и следующая реплика встала бы за ним в очередь.

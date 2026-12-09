@@ -12,9 +12,21 @@
 
 ## Юнит- и интеграционные тесты
 
-Основной набор запускается обычным pytest; модели при этом не поднимаются. `pytest.ini` задаёт
+Основной набор запускается обычным pytest; модели при этом не поднимаются. Секция
+`[tool.pytest.ini_options]` в `pyproject.toml` задаёт
 `testpaths = tests`, `pythonpath = .` и `addopts = -q`, поэтому из корня проекта достаточно
 `./venv/bin/python -m pytest`.
+
+Стиль кода проверяет [ruff](https://docs.astral.sh/ruff/) с настройками из `pyproject.toml`:
+
+```bash
+ruff check .
+```
+
+На каждый push в `main` и каждый pull request GitHub Actions (`.github/workflows/ci.yml`) гоняет
+ruff и весь pytest на Linux без весов моделей и без MPS. Тесты, которым нужны веса F5-TTS или
+скачанный словарь омографов RUAccent, в CI пропускаются с понятной причиной, а на машине
+разработчика с весами выполняются как обычно.
 
 ```bash
 # Весь набор

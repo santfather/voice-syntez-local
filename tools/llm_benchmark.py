@@ -298,9 +298,9 @@ def _print_report(report: dict, output_dir: Path) -> None:
             critical = (data["metrics"] or {}).get("critical_errors") or {}
             print(
                 f"{tag}: {data['status']}, оценок {data['cases']} "
-                + f"из {data.get('planned_cases', data['cases'])} кейсов, "
-                + f"критических ошибок {critical.get('count', 0)} "
-                + f"{critical.get('by_kind') or ''}"
+                 f"из {data.get('planned_cases', data['cases'])} кейсов, "
+                 f"критических ошибок {critical.get('count', 0)} "
+                 f"{critical.get('by_kind') or ''}"
             )
         else:
             print(f"{tag}: {data['status']} — {data.get('reason', '')}")

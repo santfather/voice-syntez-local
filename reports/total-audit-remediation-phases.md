@@ -356,7 +356,7 @@ python -m pytest
   только числовые индексы циклов (`data-index="${index}"`), границы диапазонов (`min`/`max`/`step`)
   и статические константы кода (`RECORD_NEW_VOICE`, `category.id`, значения `REFERENCE_EMOTIONS`).
   Единственное «голое» присваивание — `element.innerHTML = saved.value`
-  ([app.js:989](file:///Users/vladislavkovalenko/Projects/VOICE_SYNTEZ/frontend/app.js#L989)):
+  ([app.js:989](../frontend/app.js#L989)):
   это возврат снятого при загрузке статического шаблона `#text-drop`, а не данных с сервера.
 - **F-W5** (Minor) — нет `aria-*` и CSP. Рекомендация: базовые aria-атрибуты и CSP-мета.
 

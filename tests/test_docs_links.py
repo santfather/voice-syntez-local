@@ -20,8 +20,8 @@ LINK_RE = re.compile(r"\[[^\]]*\]\(\s*([^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
 
 
 def _documents() -> list[Path]:
-    """README в корне и все страницы docs/ — единственные документы, которые читает пользователь."""
-    return [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    """README (английский и русский) в корне и все страницы docs/ — единственные документы, которые читает пользователь."""
+    return [ROOT / "README.md", ROOT / "README.ru.md", *sorted((ROOT / "docs").rglob("*.md"))]
 
 
 def _links(path: Path) -> list[tuple[int, str]]:

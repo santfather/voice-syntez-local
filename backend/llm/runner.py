@@ -384,7 +384,7 @@ class BenchmarkRunner:
                     if sample.get("must_abort_running"):
                         self.on_progress(
                             f"{model}: прогон остановлен на кейсе {case.id} — "
-                            + f"{sample.get('reason')}"
+                             f"{sample.get('reason')}"
                         )
                         break
         except memory.HeavyResourceBusy as exc:
@@ -678,7 +678,7 @@ class BenchmarkRunner:
             f"{model}: память освобождена за {waited} c ({decision.available_gb:.1f} GB)"
             if recovered
             else f"{model}: память не вернулась за {waited} c "
-            + f"({decision.available_gb:.1f} GB из нужных {needed:.1f} GB)"
+             f"({decision.available_gb:.1f} GB из нужных {needed:.1f} GB)"
         )
         self.on_progress(message)
         return {

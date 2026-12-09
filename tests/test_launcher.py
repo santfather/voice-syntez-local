@@ -51,6 +51,14 @@ PATH_VARS = (
 )
 _VAR_AT = re.compile(r"\$(?:\{)?(" + "|".join(PATH_VARS) + r")(?:\})?")
 
+# Без весов F5 doctor честно отвечает кодом 1 (проверка «модель f5» — fail).
+# На машине разработчика веса есть, а в CI и на чистом клоне — нет: тесты,
+# которым нужен именно «здоровый» итог, пропускаются, а не краснеют.
+F5_WEIGHTS_MISSING = bool(model_manager.missing_files(model_manager.model_spec("f5")))
+needs_f5_weights = pytest.mark.skipif(
+    F5_WEIGHTS_MISSING, reason="нет весов F5-TTS: doctor ожидаемо сообщает fail"
+)
+
 
 # --- 1. Синтаксис и исполняемость ---------------------------------------------
 def test_launcher_script_exists_executable_and_syntax_valid():
@@ -139,6 +147,7 @@ def _run_doctor(*args: str, env: dict | None = None) -> subprocess.CompletedProc
     )
 
 
+@needs_f5_weights
 def test_doctor_json_is_valid_with_expected_keys_and_zero_on_healthy_env():
     result = _run_doctor("--json")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -197,7 +206,12 @@ def test_doctor_never_loads_models(monkeypatch):
 
 # --- 3b. давление памяти в doctor (Фаза 3, §3.4) --------------------------------
 def _sysctl(monkeypatch, stdout: str, *, returncode: int = 0, error: Exception | None = None):
-    """Подменяет вызов sysctl: команда настоящая не запускается."""
+    """Подменяет вызов sysctl: команда настоящая не запускается.
+
+    Платформа тоже подменяется на macOS: вне неё doctor пропускает проверку
+    сразу, и тест на Linux (CI) проверял бы не то.
+    """
+    monkeypatch.setattr(doctor.sys, "platform", "darwin")
 
     def fake_run(args, **_kwargs):
         assert args[:2] == ["sysctl", "-n"], args
@@ -352,8 +366,12 @@ def test_launcher_and_doctor_survive_spaces_and_non_ascii_in_path():
         env["TTS_DATA_DIR"] = str(project / "данные")
         env["TTS_OUTPUT_DIR"] = str(project / "вывод")
         report = _run_doctor("--json", env=env)
-        assert report.returncode == 0, report.stdout + report.stderr
         payload = json.loads(report.stdout)
+        # Без весов моделей doctor отвечает кодом 1 — это не про пути. Любой
+        # другой fail (в том числе data/ и output/) по-прежнему роняет тест.
+        failed = [item["name"] for item in payload["checks"] if item["status"] == "fail"]
+        assert all(name.startswith("модель ") for name in failed), report.stdout + report.stderr
+        assert report.returncode == (1 if failed else 0), report.stdout + report.stderr
         writable = {
             item["name"]: item
             for item in payload["checks"]

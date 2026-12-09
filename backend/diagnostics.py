@@ -32,7 +32,7 @@ import json
 import logging
 import zipfile
 from dataclasses import asdict, dataclass, field, is_dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import config, resource_guard, synthesis_trace
@@ -99,7 +99,7 @@ class DiagnosticsBundle:
 
 # --- срезы --------------------------------------------------------------------
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _stamp(moment: datetime) -> str:
@@ -928,7 +928,7 @@ def list_archives(project: dict) -> list[dict]:
             "name": path.name,
             "size_mb": round(path.stat().st_size / (1024 * 1024), 2),
             "created_at": datetime.fromtimestamp(
-                path.stat().st_mtime, tz=timezone.utc
+                path.stat().st_mtime, tz=UTC
             ).isoformat(timespec="seconds"),
         }
         for path in paths

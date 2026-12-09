@@ -35,7 +35,7 @@ import logging
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -552,7 +552,7 @@ def _write_report(out_dir: Path, plan: Plan, voices: list, variants: list[Varian
     summary = summarize(variants)
     errors = [item for item in variants if item.error]
     report = {
-        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "voices": [f"{voice.name} ({voice.engine}, {voice.id})" for voice in voices],
         "strategies": [item.strip() for item in args.strategies.split(",") if item.strip()],
         "seeds": list(range(1, max(args.seeds, 1) + 1)),
